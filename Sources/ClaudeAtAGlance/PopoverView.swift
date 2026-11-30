@@ -52,6 +52,9 @@ struct PopoverView: View {
                     resetText: ResetFormatter.string(for: limit.resetsAt, now: Date(), timeZone: .current, locale: .current)
                 )
             }
+            if let credits = store.credits {
+                CreditRow(credits: credits, dimmed: store.isStale)
+            }
         }
     }
 

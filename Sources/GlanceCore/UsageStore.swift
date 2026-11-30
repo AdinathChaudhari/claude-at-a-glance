@@ -44,6 +44,8 @@ public final class UsageStore {
     public static let backoffSteps: [TimeInterval] = [300, 600, 1200]
 
     public private(set) var limits: [UsageLimit] = []
+    /// Usage credits from the same response; nil when the account reports none.
+    public private(set) var credits: CreditUsage?
     public private(set) var status: StoreStatus = .idle
     public private(set) var lastUpdated: Date?
     /// Seconds to wait before the next poll.
@@ -194,6 +196,7 @@ public final class UsageStore {
             let data = try await fetch(creds.accessToken)
             let parsed = try UsageParser.parse(data)
             limits = parsed
+            credits = UsageParser.parseCredits(data)
             lastUpdated = now()
             status = .ok
             failureStreak = 0
