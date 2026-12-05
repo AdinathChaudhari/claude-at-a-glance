@@ -54,6 +54,29 @@ final class CreditTests: XCTestCase {
         XCTAssertNil(c.detailText(locale: us))
     }
 
+    /// Shape of a real response from an account whose credits ran out (all values zero/null).
+    func testOutOfCreditsShowsReason() throws {
+        let json = #"""
+        {"spend":{"used":{"amount_minor":0,"currency":"USD","exponent":2},"limit":null,"percent":0,
+                  "severity":"normal","enabled":false,"disabled_reason":"out_of_credits","cap":null,
+                  "balance":null,"auto_reload":null,"can_purchase_credits":false,"can_toggle":false},
+         "extra_usage":{"is_enabled":false,"monthly_limit":null,"used_credits":null,"utilization":null,
+                        "currency":"USD","decimal_places":2,"disabled_reason":"out_of_credits"}}
+        """#
+        let c = try XCTUnwrap(UsageParser.parseCredits(Data(json.utf8)))
+        XCTAssertFalse(c.enabled)
+        XCTAssertEqual(c.disabledReason, .outOfCredits)
+        XCTAssertEqual(c.usedText(locale: us), "Out of credits")
+        XCTAssertNil(c.detailText(locale: us))
+    }
+
+    func testUnknownDisabledReasonFallsBackToOff() throws {
+        let json = #"{"extra_usage":{"is_enabled":false,"monthly_limit":null,"used_credits":0,"currency":"USD","decimal_places":2,"disabled_reason":"something_new"}}"#
+        let c = try XCTUnwrap(UsageParser.parseCredits(Data(json.utf8)))
+        XCTAssertNil(c.disabledReason)
+        XCTAssertEqual(c.usedText(locale: us), "Off")
+    }
+
     func testMissingOrNullBlocksGiveNil() {
         for s in [#"{"limits":[]}"#, #"{"spend":null,"extra_usage":null}"#, "not json", #"{"spend":{"used":"x"}}"#] {
             XCTAssertNil(UsageParser.parseCredits(Data(s.utf8)), s)

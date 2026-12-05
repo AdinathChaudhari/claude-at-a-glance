@@ -12,9 +12,16 @@ public struct CreditUsage: Sendable, Equatable {
     public let currency: String
     public let percent: Double
     public let severity: Severity
+    /// Why credits are off, when the server says. Only known reasons are kept.
+    public let disabledReason: DisabledReason?
+
+    public enum DisabledReason: String, Sendable, Equatable {
+        case outOfCredits = "out_of_credits"
+    }
 
     public init(enabled: Bool, used: Double, limit: Double?, balance: Double?,
-                currency: String, percent: Double, severity: Severity) {
+                currency: String, percent: Double, severity: Severity,
+                disabledReason: DisabledReason? = nil) {
         self.enabled = enabled
         self.used = used
         self.limit = limit
@@ -22,6 +29,7 @@ public struct CreditUsage: Sendable, Equatable {
         self.currency = currency
         self.percent = percent
         self.severity = severity
+        self.disabledReason = enabled ? nil : disabledReason
     }
 
     /// Cap minus used, never below zero. Nil without a cap.
@@ -31,9 +39,9 @@ public struct CreditUsage: Sendable, Equatable {
         amount.formatted(.currency(code: currency).locale(locale))
     }
 
-    /// "$120.49 of $150.00 used" / "$12.00 used" / "Off".
+    /// "$120.49 of $150.00 used" / "$12.00 used" / "Out of credits" / "Off".
     public func usedText(locale: Locale = .current) -> String {
-        guard enabled else { return "Off" }
+        guard enabled else { return disabledReason == .outOfCredits ? "Out of credits" : "Off" }
         if let limit { return "\(money(used, locale: locale)) of \(money(limit, locale: locale)) used" }
         return "\(money(used, locale: locale)) used"
     }
@@ -74,7 +82,8 @@ extension UsageParser {
         let sev = (s["severity"] as? String).flatMap(Severity.init(rawValue:)) ?? severity(forPercent: percent)
         let currency = used.currency ?? limit?.currency ?? "USD"
         return CreditUsage(enabled: enabled, used: used.amount, limit: limit?.amount, balance: balance,
-                           currency: currency, percent: percent, severity: sev)
+                           currency: currency, percent: percent, severity: sev,
+                           disabledReason: reason(s["disabled_reason"]))
     }
 
     private static func fromExtraUsage(_ e: [String: Any]) -> CreditUsage? {
@@ -87,7 +96,12 @@ extension UsageParser {
         let percent = num(e["utilization"]) ?? derived
         return CreditUsage(enabled: enabled, used: used, limit: limit, balance: nil,
                            currency: (e["currency"] as? String) ?? "USD",
-                           percent: percent, severity: severity(forPercent: percent))
+                           percent: percent, severity: severity(forPercent: percent),
+                           disabledReason: reason(e["disabled_reason"]))
+    }
+
+    private static func reason(_ value: Any?) -> CreditUsage.DisabledReason? {
+        (value as? String).flatMap(CreditUsage.DisabledReason.init(rawValue:))
     }
 
     private static func num(_ value: Any?) -> Double? {
