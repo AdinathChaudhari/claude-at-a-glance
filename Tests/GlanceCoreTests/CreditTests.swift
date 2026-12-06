@@ -89,7 +89,8 @@ final class CreditTests: XCTestCase {
         let store = UsageStore(
             readCredentials: { Credentials(accessToken: "t", expiresAt: nil) },
             fetch: { _ in data },
-            now: { Date(timeIntervalSince1970: 1_800_000_000) }
+            now: { Date(timeIntervalSince1970: 1_800_000_000) },
+            defaults: CreditSnapshotTests.scratchDefaults()
         )
         await store.refresh()
         XCTAssertEqual(store.status, .ok)

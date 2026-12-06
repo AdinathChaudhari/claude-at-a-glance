@@ -53,7 +53,7 @@ struct PopoverView: View {
                 )
             }
             if let credits = store.credits {
-                CreditRow(credits: credits, dimmed: store.isStale)
+                CreditRow(credits: credits, remembered: store.lastCredits, dimmed: store.isStale)
             }
         }
     }

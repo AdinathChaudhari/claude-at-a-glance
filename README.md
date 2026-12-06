@@ -57,6 +57,7 @@ The logic is covered by tests that run against a sanitized sample response with 
 ```text
 $ swift test
 	 Executed 4 tests, with 0 failures (0 unexpected)     # appearance setting
+	 Executed 5 tests, with 0 failures (0 unexpected)     # last credit figures kept
 	 Executed 9 tests, with 0 failures (0 unexpected)     # usage credits
 	 Executed 9 tests, with 0 failures (0 unexpected)     # reset and number formatter
 	 Executed 1 test, with 0 failures (0 unexpected)      # fixture loads
@@ -65,7 +66,7 @@ $ swift test
 	 Executed 9 tests, with 0 failures (0 unexpected)     # store: polling, debounce, backoff
 	 Executed 3 tests, with 0 failures (0 unexpected)     # update checker
 	 Executed 2 tests, with 0 failures (0 unexpected)     # update state
-	 Executed 58 tests, with 1 test skipped and 0 failures (0 unexpected)
+	 Executed 63 tests, with 1 test skipped and 0 failures (0 unexpected)
 ```
 
 ---
@@ -79,7 +80,7 @@ $ swift test
   - **Current session**
   - **Current week (all models)**
   - **Current week (a specific model)**, one row per model-scoped weekly limit
-  - **Usage credits**, when your account reports them: "$X of $Y used" with what is left this month and any prepaid balance, or "Out of credits" / "Off". This row never tints the menu bar.
+  - **Usage credits**, when your account reports them: "$X of $Y used" with what is left this month and any prepaid balance, or "Out of credits" / "Off". Once credits are off, the row keeps the last "$X of $Y used" and bar it saw, greyed, with the date ("Out of credits · as of Nov 30"). Those figures are saved locally in the app's settings. This row never tints the menu bar.
 - **Each row:** a bold label, a horizontal bar, "N% used" on the right, and "Resets 2:40pm" (same day) or "Resets Nov 29 at 5:30am" underneath, in your local time zone.
 - **Colours:** blue normally, orange from 75%, red from 90%, or whatever severity the server reports.
 - **Footer:** "Updated <time>", a Refresh button (⌘R), a ◐ appearance button (System / Light / Dark) and a Quit button (⌘Q). During a short outage with fresh data it reads "as of <time> · retrying".
