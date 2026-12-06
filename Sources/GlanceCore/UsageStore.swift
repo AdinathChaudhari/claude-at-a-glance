@@ -44,6 +44,17 @@ public final class UsageStore {
     public static let backoffSteps: [TimeInterval] = [300, 600, 1200]
 
     public private(set) var limits: [UsageLimit] = []
+    /// Usage credits from the same response; nil when the account reports none.
+    public private(set) var credits: CreditUsage?
+    /// Last capped credit figures seen for the signed-in account, kept across launches;
+    /// shown greyed when credits are off. Nil when the account is unknown or the saved figures
+    /// belong to another account.
+    public var lastCredits: CreditSnapshot? {
+        guard let saved = savedCredits, let account = currentAccount, saved.account == account else { return nil }
+        return saved
+    }
+    private var savedCredits: CreditSnapshot?
+    private var currentAccount: String?
     public private(set) var status: StoreStatus = .idle
     public private(set) var lastUpdated: Date?
     /// Seconds to wait before the next poll.
@@ -64,15 +75,23 @@ public final class UsageStore {
     private let readCredentials: @Sendable () throws -> Credentials
     private let fetch: @Sendable (String) async throws -> Data
     private let now: @Sendable () -> Date
+    private let defaults: UserDefaults
+    private let account: @Sendable () -> String?
 
     public init(
         readCredentials: @escaping @Sendable () throws -> Credentials = { try CredentialReader.read() },
         fetch: @escaping @Sendable (String) async throws -> Data = { try await UsageClient().fetch(token: $0) },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        defaults: UserDefaults = .standard,
+        account: @escaping @Sendable () -> String? = { AccountFingerprint.current() }
     ) {
         self.readCredentials = readCredentials
         self.fetch = fetch
         self.now = now
+        self.defaults = defaults
+        self.account = account
+        self.savedCredits = CreditSnapshot.load(from: defaults)
+        self.currentAccount = account()
     }
 
     public static let staleAfter: TimeInterval = 900
@@ -194,6 +213,14 @@ public final class UsageStore {
             let data = try await fetch(creds.accessToken)
             let parsed = try UsageParser.parse(data)
             limits = parsed
+            credits = UsageParser.parseCredits(data)
+            currentAccount = account()
+            // Only figures tied to a known account are saved, so a failed read never overwrites them.
+            if let acct = currentAccount, let c = credits,
+               let snapshot = CreditSnapshot(c, seenAt: now(), account: acct) {
+                savedCredits = snapshot
+                snapshot.save(to: defaults)
+            }
             lastUpdated = now()
             status = .ok
             failureStreak = 0

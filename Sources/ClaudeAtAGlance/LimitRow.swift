@@ -42,3 +42,55 @@ struct LimitRow: View {
         .accessibilityLabel(ResetFormatter.spokenSummary(label: limit.label, percent: limit.percent, resetText: resetText))
     }
 }
+
+/// Usage credits: label, bar (when capped), "$X of $Y used", what is left this month.
+/// When credits are off, the last capped figures seen are shown greyed with the reason and date.
+struct CreditRow: View {
+    let credits: CreditUsage
+    let remembered: CreditSnapshot?
+    let dimmed: Bool
+
+    /// The saved figures, only while credits are off.
+    private var shown: CreditSnapshot? { credits.enabled ? nil : remembered }
+
+    private var leftText: String? {
+        if let shown { return shown.offText(status: credits.usedText()) }
+        return credits.detailText()
+    }
+
+    private var rightText: String { shown?.usedText() ?? credits.usedText() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Usage credits").font(.system(size: 13, weight: .bold))
+            if let shown {
+                bar(percent: shown.percent, fill: Color.secondary.opacity(0.5))
+            } else if credits.enabled && credits.limit != nil {
+                bar(percent: credits.percent, fill: color(for: credits.severity))
+            }
+            HStack {
+                if let leftText {
+                    Text(leftText).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(rightText).font(.caption)
+                    .foregroundStyle(shown == nil ? .primary : .secondary)
+            }
+        }
+        .opacity(dimmed ? 0.5 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(["Usage credits", rightText, leftText].compactMap { $0 }.joined(separator: ", "))
+    }
+
+    private func bar(percent: Double, fill: Color) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.2))
+                Capsule()
+                    .fill(fill)
+                    .frame(width: geo.size.width * min(max(percent, 0), 100) / 100)
+            }
+        }
+        .frame(height: 6)
+    }
+}

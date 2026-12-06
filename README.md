@@ -57,6 +57,8 @@ The logic is covered by tests that run against a sanitized sample response with 
 ```text
 $ swift test
 	 Executed 4 tests, with 0 failures (0 unexpected)     # appearance setting
+	 Executed 8 tests, with 0 failures (0 unexpected)     # last credit figures kept, per account
+	 Executed 9 tests, with 0 failures (0 unexpected)     # usage credits
 	 Executed 9 tests, with 0 failures (0 unexpected)     # reset and number formatter
 	 Executed 1 test, with 0 failures (0 unexpected)      # fixture loads
 	 Executed 10 tests, with 1 test skipped and 0 failures (0 unexpected)    # parser (1 opt-in live test skipped)
@@ -64,7 +66,7 @@ $ swift test
 	 Executed 9 tests, with 0 failures (0 unexpected)     # store: polling, debounce, backoff
 	 Executed 3 tests, with 0 failures (0 unexpected)     # update checker
 	 Executed 2 tests, with 0 failures (0 unexpected)     # update state
-	 Executed 49 tests, with 1 test skipped and 0 failures (0 unexpected)
+	 Executed 66 tests, with 1 test skipped and 0 failures (0 unexpected)
 ```
 
 ---
@@ -78,6 +80,7 @@ $ swift test
   - **Current session**
   - **Current week (all models)**
   - **Current week (a specific model)**, one row per model-scoped weekly limit
+  - **Usage credits**, when your account reports them: "$X of $Y used" with what is left this month and any prepaid balance, or "Out of credits" / "Off". Once credits are off, the row keeps the last "$X of $Y used" and bar it saw, greyed, with the date ("Out of credits · as of Nov 30"). Those figures are saved locally in the app's settings. This row never tints the menu bar.
 - **Each row:** a bold label, a horizontal bar, "N% used" on the right, and "Resets 2:40pm" (same day) or "Resets Nov 29 at 5:30am" underneath, in your local time zone.
 - **Colours:** blue normally, orange from 75%, red from 90%, or whatever severity the server reports.
 - **Footer:** "Updated <time>", a Refresh button (⌘R), a ◐ appearance button (System / Light / Dark) and a Quit button (⌘Q). During a short outage with fresh data it reads "as of <time> · retrying".
@@ -121,6 +124,7 @@ Polling: every 5 minutes. Opening the popover does not fetch; press Refresh for 
 - Nothing leaves your Mac except the request to Anthropic's usage endpoint, made with your own Claude Code token, and a once-a-day check of this repo's latest GitHub release (no token, no personal data).
 - There is no analytics, no telemetry, no server of mine, and no third party.
 - The Stats tab only reads Claude Code's local stats file on your Mac. It is never sent anywhere.
+- The credits row saves your last "$X of $Y used" in the app's local settings, tagged with a one-way hash of your account and organization ids from `~/.claude.json`, so figures are never shown to a different account. If the account cannot be read, nothing is saved or shown. The ids themselves are not stored, and nothing is sent anywhere.
 - The token is held in memory for the duration of a request. It is not written to disk, logged, or sent anywhere else.
 - The app is open source so you can check all of this: the Keychain read lives in [`CredentialReader.swift`](Sources/GlanceCore/CredentialReader.swift) and the request in [`UsageClient.swift`](Sources/GlanceCore/UsageClient.swift).
 
@@ -145,7 +149,6 @@ Polling: every 5 minutes. Opening the popover does not fetch; press Refresh for 
 ## Roadmap
 
 - **Launch at login** as a built-in toggle, so the manual Login Items step goes away
-- **Extra-usage spend row**, if the endpoint exposes it reliably
 - Hover details, if a future macOS lets menu bar extras support it
 
 ## License
