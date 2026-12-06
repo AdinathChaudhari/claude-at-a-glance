@@ -60,6 +60,37 @@ final class CreditSnapshotTests: XCTestCase {
         XCTAssertNil(CreditSnapshot.load(from: d))
     }
 
+    func testFingerprintIsStableHashNotRawID() throws {
+        let json = Data(#"{"oauthAccount":{"accountUuid":"acct-1","organizationUuid":"org-1","emailAddress":"x@y.z"}}"#.utf8)
+        let fp = try XCTUnwrap(AccountFingerprint.fingerprint(fromClaudeJSON: json))
+        XCTAssertEqual(fp.count, 64)
+        XCTAssertFalse(fp.contains("acct-1"))
+        XCTAssertEqual(fp, AccountFingerprint.fingerprint(fromClaudeJSON: json))
+        let other = Data(#"{"oauthAccount":{"accountUuid":"acct-2","organizationUuid":"org-1"}}"#.utf8)
+        XCTAssertNotEqual(fp, AccountFingerprint.fingerprint(fromClaudeJSON: other))
+        XCTAssertNil(AccountFingerprint.fingerprint(fromClaudeJSON: Data("{}".utf8)))
+    }
+
+    /// Figures saved under one account are not shown to another.
+    @MainActor
+    func testOtherAccountDoesNotSeeSavedFigures() async {
+        let d = Self.scratchDefaults()
+        let creds: @Sendable () throws -> Credentials = { Credentials(accessToken: "t", expiresAt: nil) }
+        let on = Data(onJSON.utf8), out = Data(outJSON.utf8)
+        let seenAt = seen
+
+        let a = UsageStore(readCredentials: creds, fetch: { _ in on }, now: { seenAt },
+                           defaults: d, account: { "A" })
+        await a.refresh()
+        XCTAssertEqual(a.lastCredits?.account, "A")
+
+        let b = UsageStore(readCredentials: creds, fetch: { _ in out }, now: { seenAt },
+                           defaults: d, account: { "B" })
+        XCTAssertNil(b.lastCredits)
+        await b.refresh()
+        XCTAssertNil(b.lastCredits)
+    }
+
     /// Credits on → figures saved; a later launch with credits out still has them.
     @MainActor
     func testStoreRemembersFiguresAcrossRunOut() async throws {
@@ -68,13 +99,14 @@ final class CreditSnapshotTests: XCTestCase {
         let on = Data(onJSON.utf8), out = Data(outJSON.utf8)
         let seenAt = seen
 
-        let first = UsageStore(readCredentials: creds, fetch: { _ in on }, now: { seenAt }, defaults: d)
+        let first = UsageStore(readCredentials: creds, fetch: { _ in on }, now: { seenAt },
+                               defaults: d, account: { "A" })
         XCTAssertNil(first.lastCredits)
         await first.refresh()
         XCTAssertEqual(first.lastCredits?.used, 42.5)
 
         let later = UsageStore(readCredentials: creds, fetch: { _ in out },
-                               now: { seenAt.addingTimeInterval(86_400) }, defaults: d)
+                               now: { seenAt.addingTimeInterval(86_400) }, defaults: d, account: { "A" })
         XCTAssertEqual(later.lastCredits?.limit, 50)
         await later.refresh()
         XCTAssertEqual(later.credits?.enabled, false)

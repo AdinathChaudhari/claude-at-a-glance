@@ -57,7 +57,7 @@ The logic is covered by tests that run against a sanitized sample response with 
 ```text
 $ swift test
 	 Executed 4 tests, with 0 failures (0 unexpected)     # appearance setting
-	 Executed 5 tests, with 0 failures (0 unexpected)     # last credit figures kept
+	 Executed 7 tests, with 0 failures (0 unexpected)     # last credit figures kept, per account
 	 Executed 9 tests, with 0 failures (0 unexpected)     # usage credits
 	 Executed 9 tests, with 0 failures (0 unexpected)     # reset and number formatter
 	 Executed 1 test, with 0 failures (0 unexpected)      # fixture loads
@@ -66,7 +66,7 @@ $ swift test
 	 Executed 9 tests, with 0 failures (0 unexpected)     # store: polling, debounce, backoff
 	 Executed 3 tests, with 0 failures (0 unexpected)     # update checker
 	 Executed 2 tests, with 0 failures (0 unexpected)     # update state
-	 Executed 63 tests, with 1 test skipped and 0 failures (0 unexpected)
+	 Executed 65 tests, with 1 test skipped and 0 failures (0 unexpected)
 ```
 
 ---
@@ -124,6 +124,7 @@ Polling: every 5 minutes. Opening the popover does not fetch; press Refresh for 
 - Nothing leaves your Mac except the request to Anthropic's usage endpoint, made with your own Claude Code token, and a once-a-day check of this repo's latest GitHub release (no token, no personal data).
 - There is no analytics, no telemetry, no server of mine, and no third party.
 - The Stats tab only reads Claude Code's local stats file on your Mac. It is never sent anywhere.
+- The credits row saves your last "$X of $Y used" in the app's local settings, tagged with a one-way hash of your account and organization ids from `~/.claude.json`, so figures are never shown to a different account. The ids themselves are not stored, and nothing is sent anywhere.
 - The token is held in memory for the duration of a request. It is not written to disk, logged, or sent anywhere else.
 - The app is open source so you can check all of this: the Keychain read lives in [`CredentialReader.swift`](Sources/GlanceCore/CredentialReader.swift) and the request in [`UsageClient.swift`](Sources/GlanceCore/UsageClient.swift).
 

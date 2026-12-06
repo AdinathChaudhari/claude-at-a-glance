@@ -8,20 +8,23 @@ public struct CreditSnapshot: Codable, Sendable, Equatable {
     public let limit: Double
     public let currency: String
     public let seenAt: Date
+    /// Fingerprint of the account the figures belong to (see `AccountFingerprint`); nil if unknown.
+    public let account: String?
 
     public static let defaultsKey = "lastCredits"
 
-    public init(used: Double, limit: Double, currency: String, seenAt: Date) {
+    public init(used: Double, limit: Double, currency: String, seenAt: Date, account: String? = nil) {
         self.used = used
         self.limit = limit
         self.currency = currency
         self.seenAt = seenAt
+        self.account = account
     }
 
     /// Nil unless credits are on and have a positive cap: only those figures are worth keeping.
-    public init?(_ credits: CreditUsage, seenAt: Date) {
+    public init?(_ credits: CreditUsage, seenAt: Date, account: String? = nil) {
         guard credits.enabled, let limit = credits.limit, limit > 0 else { return nil }
-        self.init(used: credits.used, limit: limit, currency: credits.currency, seenAt: seenAt)
+        self.init(used: credits.used, limit: limit, currency: credits.currency, seenAt: seenAt, account: account)
     }
 
     /// 0–100, for the bar.
