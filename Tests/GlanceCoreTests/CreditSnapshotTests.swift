@@ -91,6 +91,27 @@ final class CreditSnapshotTests: XCTestCase {
         XCTAssertNil(b.lastCredits)
     }
 
+    /// Unknown account: nothing is saved or shown, and a good snapshot is never overwritten.
+    @MainActor
+    func testUnknownAccountNeitherSavesNorShows() async {
+        let d = Self.scratchDefaults()
+        let creds: @Sendable () throws -> Credentials = { Credentials(accessToken: "t", expiresAt: nil) }
+        let on = Data(onJSON.utf8)
+        let seenAt = seen
+
+        let known = UsageStore(readCredentials: creds, fetch: { _ in on }, now: { seenAt },
+                               defaults: d, account: { "A" })
+        await known.refresh()
+
+        let unknown = UsageStore(readCredentials: creds, fetch: { _ in on },
+                                 now: { seenAt.addingTimeInterval(60) }, defaults: d, account: { nil })
+        XCTAssertNil(unknown.lastCredits)
+        await unknown.refresh()
+        XCTAssertNil(unknown.lastCredits)
+        XCTAssertEqual(CreditSnapshot.load(from: d)?.account, "A")
+        XCTAssertEqual(CreditSnapshot.load(from: d)?.seenAt, seenAt)
+    }
+
     /// Credits on → figures saved; a later launch with credits out still has them.
     @MainActor
     func testStoreRemembersFiguresAcrossRunOut() async throws {

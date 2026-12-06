@@ -47,9 +47,10 @@ public final class UsageStore {
     /// Usage credits from the same response; nil when the account reports none.
     public private(set) var credits: CreditUsage?
     /// Last capped credit figures seen for the signed-in account, kept across launches;
-    /// shown greyed when credits are off. Nil when the saved figures belong to another account.
+    /// shown greyed when credits are off. Nil when the account is unknown or the saved figures
+    /// belong to another account.
     public var lastCredits: CreditSnapshot? {
-        guard let saved = savedCredits, saved.account == currentAccount else { return nil }
+        guard let saved = savedCredits, let account = currentAccount, saved.account == account else { return nil }
         return saved
     }
     private var savedCredits: CreditSnapshot?
@@ -214,7 +215,9 @@ public final class UsageStore {
             limits = parsed
             credits = UsageParser.parseCredits(data)
             currentAccount = account()
-            if let c = credits, let snapshot = CreditSnapshot(c, seenAt: now(), account: currentAccount) {
+            // Only figures tied to a known account are saved, so a failed read never overwrites them.
+            if let acct = currentAccount, let c = credits,
+               let snapshot = CreditSnapshot(c, seenAt: now(), account: acct) {
                 savedCredits = snapshot
                 snapshot.save(to: defaults)
             }
